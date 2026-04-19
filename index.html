@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مستشارك المهني | م. عبدالحميد فرج</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #7c3aed;
+            --accent: #10b981;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container { width: 95%; max-width: 700px; margin: 20px; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: var(--primary); margin: 0; font-size: 1.8rem; }
+
+        .progress-bar { height: 8px; background: #eee; border-radius: 10px; margin: 20px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: 0.4s; }
+
+        .question-text { font-size: 1.2rem; font-weight: 600; margin-bottom: 20px; line-height: 1.6; }
+
+        .options-grid { display: grid; gap: 10px; }
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #f1f5f9;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: right;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover { background: #eef2ff; border-color: var(--primary); }
+        .option-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .btn-next {
+            width: 100%;
+            margin-top: 25px;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent);
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        .btn-next:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        .engineer-footer {
+            margin-top: 20px;
+            color: white;
+            font-size: 0.9rem;
+            text-align: center;
+            opacity: 0.9;
+        }
+
+        #results-screen { display: none; }
+        .result-card { background: #f0fdf4; padding: 20px; border-radius: 20px; text-align: center; }
+        .tag { display: inline-block; background: var(--primary); color: white; padding: 5px 12px; border-radius: 20px; margin: 4px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div id="quiz-screen">
+            <div class="header">
+                <h1 id="step-title">السؤال 1 من 12</h1>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="question-text" id="question-text"></div>
+            <div class="options-grid" id="options-grid"></div>
+            <button class="btn-next" id="next-btn" onclick="nextStep()" disabled>المتابعة</button>
+        </div>
+
+        <div id="results-screen">
+            <div class="header"><h1>تحليلك المهني</h1></div>
+            <div id="result-body" class="result-card"></div>
+            <button class="btn-next" onclick="location.reload()">إعادة الاختبار</button>
+        </div>
+    </div>
+
+    <div class="engineer-footer">
+        تصميم وتطوير <span style="font-weight: bold; border-bottom: 1px solid #fff;">المهندس عبدالحميد فرج</span> © 2026
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "تفضل قضاء وقتك في إصلاح الأجهزة الإلكترونية أو الميكانيكية.", v: "R" },
+        { q: "تستمتع بتحليل البيانات المعقدة والوصول لنتائج منطقية.", v: "I" },
+        { q: "تحب تصميم الشعارات أو كتابة القصص والقصائد.", v: "A" },
+        { q: "تجد متعة كبيرة في تدريس الآخرين أو تقديم المشورة لهم.", v: "S" },
+        { q: "تملك القدرة على إقناع الآخرين بفكرة أو شراء منتج.", v: "E" },
+        { q: "تفضل العمل وفق جدول زمني محدد وقواعد واضحة.", v: "C" },
+        { q: "تفضل العمل الميداني الذي يتطلب مجهوداً بدنياً.", v: "R" },
+        { q: "تحب إجراء التجارب العلمية وفهم الظواهر الطبيعية.", v: "I" },
+        { q: "تنجذب للفنون المسرحية أو الديكور وتنسيق الألوان.", v: "A" },
+        { q: "تحب العمل في الجمعيات الخيرية ومساعدة المحتاجين.", v: "S" },
+        { q: "تطمح لإدارة شركة خاصة أو قيادة فريق عمل كبير.", v: "E" },
+        { q: "تهتم بدقة الأرقام في الميزانيات أو تنظيم الأرشيف.", v: "C" }
+    ];
+
+    const resultsMap = {
+        R: { t: "النمط الواقعي", d: "أنت مهندس بالفطرة، تحب التعامل مع المادة والآلات.", j: ["م. ميكانيك", "فني طيران", "جراح", "خبير طاقة"] },
+        I: { t: "النمط البحثي", d: "عقلك تحليلي يبحث عن الحقيقة وراء كل شيء.", j: ["باحث", "محلل نظم", "عالم بيانات", "مبرمج"] },
+        A: { t: "النمط الفني", d: "أنت روح مبدعة لا تتقيد بالروتين التقليدي.", j: ["مصمم", "مهندس معماري", "كاتب", "مخرج"] },
+        S: { t: "النمط الاجتماعي", d: "أنت تبني جسور التواصل وتدعم نمو الآخرين.", j: ["مدرب", "أخصائي نفسي", "مستشار", "مربي"] },
+        E: { t: "النمط القيادي", d: "أنت مبادر وشخصية مؤثرة في بيئة العمل.", j: ["مدير تنفيذ", "رائد أعمال", "مسوق", "محامي"] },
+        C: { t: "النمط المنظم", d: "أنت صمام الأمان لأي مؤسسة بفضل دقتك.", j: ["محاسب", "خبير أمن سيبراني", "مدير بيانات"] }
+    };
+
+    let idx = 0;
+    let scores = { R:0, I:0, A:0, S:0, E:0, C:0 };
+    let currentVote = null;
+
+    function render() {
+        document.getElementById('step-title').innerText = `السؤال ${idx + 1} من ${questions.length}`;
+        document.getElementById('question-text').innerText = questions[idx].q;
+        const grid = document.getElementById('options-grid');
+        grid.innerHTML = `
+            <button class="option-btn" onclick="select(1)">أوافق بشدة</button>
+            <button class="option-btn" onclick="select(0.5)">أوافق قليلاً</button>
+            <button class="option-btn" onclick="select(0)">لا أوافق</button>
+        `;
+        document.getElementById('progress-fill').style.width = `${(idx/questions.length)*100}%`;
+    }
+
+    function select(points) {
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        currentVote = points;
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function nextStep() {
+        scores[questions[idx].v] += currentVote;
+        idx++;
+        if(idx < questions.length) {
+            currentVote = null;
+            document.getElementById('next-btn').disabled = true;
+            render();
+        } else {
+            finish();
+        }
+    }
+
+    function finish() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        const final = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+        const res = resultsMap[final];
+        document.getElementById('result-body').innerHTML = `
+            <h2 style="color:var(--primary)">${res.t}</h2>
+            <p>${res.d}</p>
+            <div style="margin-top:15px">${res.j.map(j => `<span class="tag">${j}</span>`).join('')}</div>
+        `;
+        document.getElementById('results-screen').style.display = 'block';
+    }
+
+    render();
+</script>
+</body>
+</html>
